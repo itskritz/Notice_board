@@ -2,9 +2,11 @@ import 'dotenv/config';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import appRoutes from './routes/route.js';
+import helmet from "helmet";
 
 const app = express();
 
+app.use(helmet());
 app.set('view engine', 'ejs');
 app.use(express.static('public')); // <-- Serves /style.css
 app.use(express.urlencoded({ extended: true }));
