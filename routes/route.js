@@ -7,7 +7,9 @@ import {
   logout,
   addnotice,
   editNotice,
-  deletenotice
+  deletenotice,
+  googleAuth,
+  googleCallback
 } from '../controllers/appController.js';
 import { checkAuth, onlyAdmin } from '../middleware/appMiddleware.js';
 import { validateBody, signupSchema, noticeSchema } from '../middleware/validate.js';
@@ -36,5 +38,7 @@ router.post('/logout', checkAuth, logout);
 router.post('/add-notice', checkAuth, onlyAdmin, validateBody(noticeSchema, '/board'), addnotice);
 router.post('/edit-notice/:id', checkAuth, onlyAdmin, validateBody(noticeSchema, '/board'), editNotice);
 router.post('/delete-notice/:id', checkAuth, onlyAdmin, deletenotice);
+router.get('/auth/google', googleAuth);             // Door 1: Sends user to Google
+router.get('/auth/google/callback', googleCallback); // Door 2: Catches user coming back from Google
 
 export default router;

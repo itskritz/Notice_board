@@ -21,3 +21,13 @@ export const findStaffById=async(id)=>{
   await pool.query('SELECT * FROM staff WHERE id = $1', [id]);
   return result.rows[0];
 }
+export const findOrCreateGoogleStaff = async (name, email) => {
+  const found = await pool.query('SELECT * FROM staff WHERE email = $1', [email]);
+  if (found.rows[0]) return found.rows[0];
+
+  const created = await pool.query(
+    'INSERT INTO staff (name, email, role) VALUES ($1, $2, $3) RETURNING id, name, role',
+    [name, email, 'member']
+  );
+  return created.rows[0];
+};
