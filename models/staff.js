@@ -1,0 +1,15 @@
+import pool from "../db.js";
+
+export const createStaff = async ({ name, email, hashedPassword, role }) => {
+  const result = await pool.query(
+    'INSERT INTO staff (name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING id, name, role',
+    [name, email, hashedPassword, role]
+  );
+  return result.rows[0];
+};
+
+export const findStaff = async (email) => {
+  const result = await pool.query('SELECT * FROM staff WHERE email = $1', [email]);
+  return result.rows[0];
+};
+

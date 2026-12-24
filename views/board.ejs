@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Company Notice Board</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header Bar -->
+    <div class="topbar">
+      <div>
+        <strong><%= person.name %></strong>
+        <span class="badge <%= person.role === 'admin' ? 'badge-admin' : 'badge-member' %>">
+          <%= person.role %>
+        </span>
+      </div>
+      <form action="/logout" method="POST">
+        <button type="submit" class="btn-outline">Logout</button>
+      </form>
+    </div>
+
+    <!-- Admin Create Box -->
+    <% if (person.role === 'admin') { %>
+      <div class="card">
+        <h3>Post a New Notice</h3>
+        <form action="/add-notice" method="POST" class="inline-form">
+          <input type="text" name="text" placeholder="Type announcement here..." required>
+          <button type="submit" class="btn-secondary">Post</button>
+        </form>
+      </div>
+    <% } %>
+
+    <!-- Notices Feed -->
+    <div class="card">
+      <h3>Company Notices (<%= notices.length %>)</h3>
+
+      <% if (notices.length === 0) { %>
+        <p style="color: #64748b;">No notices posted yet.</p>
+      <% } %>
+
+      <ul class="notice-list">
+        <% notices.forEach(item => { %>
+          <li class="notice-item">
+            <div class="notice-text"><%= item.text %></div>
+            <div class="notice-meta">
+              Posted by <strong><%= item.author_name || 'System' %></strong>
+            </div>
+
+            <% if (person.role === 'admin') { %>
+              <div class="admin-actions">
+                <form action="/edit-notice/<%= item.id %>" method="POST" class="inline-form" style="flex: 1;">
+                  <input type="text" name="text" value="<%= item.text %>" required>
+                  <button type="submit" class="btn-outline">Save</button>
+                </form>
+
+                <form action="/delete-notice/<%= item.id %>" method="POST">
+                  <button type="submit" class="btn-danger">Delete</button>
+                </form>
+              </div>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
