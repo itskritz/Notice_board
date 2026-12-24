@@ -13,3 +13,11 @@ export const findStaff = async (email) => {
   return result.rows[0];
 };
 
+export const saveRefreshToken=async(id,token)=>{
+   await pool.query('UPDATE staff SET refresh_token = $1 WHERE id = $2', [token, id]);
+  
+}
+export const findStaffById=async(id)=>{
+  await pool.query('SELECT * FROM staff WHERE id = $1', [id]);
+  return result.rows[0];
+}

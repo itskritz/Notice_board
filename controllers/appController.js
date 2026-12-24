@@ -1,8 +1,28 @@
-import bcrypt from"bcryptjs";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { createStaff,findStaff } from "../models/staff.js";
-import { allnotices,createNotice,updateNotice,deleteNotice } from "../models/notice.js";import { request } from "express";
-;
+import { createStaff, findStaff,saveRefreshToken,findStaffById } from "../models/staff.js";
+import { createNotice, updateNotice, deleteNotice } from "../models/notice.js";
+
+// Reusable helper to issue both cookies on signup & login
+const issueTokens = async (res, staff) => {
+  const payload = { id: staff.id, name: staff.name, role: staff.role };
+
+  const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });
+  const refreshToken = jwt.sign({ id: staff.id }, process.env.REFRESH_SECRET, { expiresIn: '7d' });
+
+  await saveRefreshToken(staff.id, refreshToken);
+
+  res.cookie('access_token', accessToken, {
+    httpOnly: true,
+    sameSite: 'strict',
+    maxAge: 15*60 * 1000
+  });
+  res.cookie('refresh_token', refreshToken, {
+    httpOnly: true,
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  });
+};
 
 export const signup = async (req, res, next) => {
   try {
@@ -20,8 +40,7 @@ export const signup = async (req, res, next) => {
       role: role || 'member'
     });
 
-    const token = jwt.sign(newStaff, process.env.JWT_SECRET, { expiresIn: '1d' });
-    res.cookie('pass_key', token, { httpOnly: true });
+    await issueTokens(res, newStaff);
     res.redirect('/board');
   } catch (err) {
     if (err.code === '23505') {
@@ -31,35 +50,31 @@ export const signup = async (req, res, next) => {
   }
 };
 
+export const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+    const sff = await findStaff(email);
 
-export const login=async(req,res,next)=>{
-    try{
-        const {email,password}=req.body;
-        const sff= await findStaff(email);
-        if(!sff || !(await bcrypt.compare(password,sff.password))){
-             return res.redirect('/login?error=Invalid+email+or+password');
-        }
-        const result={id:sff.id,name:sff.name,role:sff.role};
-        const token=jwt.sign(result,process.env.JWT_SECRET,{expiresIn:'1d'});
-        res.cookie('kookie',token,{httpOnly:true});
-        res.redirect('/board');
-
-
-
-
-    }catch(err){
-        next(err);
-
+    if (!sff || !(await bcrypt.compare(password, sff.password))) {
+      return res.redirect('/login?error=Invalid+email+or+password');
     }
-}
-export const addnotice=async(req,res,next)=>{
-    try{ await createNotice(req.body.text,req.staff.id);
-        res.redirect('/board');
-    
-    }catch(err){
-        next(err);
-    }
-}
+
+    await issueTokens(res, sff);
+    res.redirect('/board');
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const addnotice = async (req, res, next) => {
+  try {
+    await createNotice(req.body.text, req.staff.id);
+    res.redirect('/board');
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const editNotice = async (req, res, next) => {
   try {
     await updateNotice(req.params.id, req.body.text);
@@ -78,7 +93,15 @@ export const deletenotice = async (req, res, next) => {
   }
 };
 
-export const logout = (req, res) => {
-  res.clearCookie('pass_key');
-  res.redirect('/login');
+export const logout = async (req, res, next) => {
+  try {
+    if (req.staff?.id) {
+      await saverefreshtoken(req.staff.id, null); // Kills the refresh token in Postgres!
+    }
+    res.clearCookie('access_token');
+    res.clearCookie('refresh_token');
+    res.redirect('/login');
+  } catch (err) {
+    next(err);
+  }
 };
