@@ -96,7 +96,7 @@ export const deletenotice = async (req, res, next) => {
 export const logout = async (req, res, next) => {
   try {
     if (req.staff?.id) {
-      await saverefreshtoken(req.staff.id, null); // Kills the refresh token in Postgres!
+      await saveRefreshToken(req.staff.id, null); // Kills the refresh token in Postgres!
     }
     res.clearCookie('access_token');
     res.clearCookie('refresh_token');
