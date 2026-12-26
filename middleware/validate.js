@@ -30,3 +30,11 @@ export const validateBody = (schema, errorRedirectPath) => (req, res, next) => {
   req.body = result.data; // Replaces req.body with clean, trimmed data!
   next();
 };
+export const validateApiBody = (schema) => (req, res, next) => {
+  const result = schema.safeParse(req.body);
+  if (!result.success) {
+    return res.status(400).json({ error: result.error.issues[0].message, status: 400 });
+  }
+  req.body = result.data;
+  next();
+};
